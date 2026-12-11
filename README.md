@@ -10,8 +10,8 @@ binary'si üzerine küçük yamalar uygulanır. Miniware ile ilgisi yoktur; kull
 
 | Sürüm | Değişiklik |
 |------|-----------|
-| **1.15u1** | Açılışta **Vx (voltaj)** modu (orijinal: Rx) |
-|        | Rx modunda **R < 16 Ω** → ekran ters renk, üstte `KISA DEVRE!`, altta ohm değeri |
+| **1.15u1** ✅ test edildi | Açılışta **Vx (voltaj)** modu (orijinal: Rx) |
+|        | Rx modunda **R < 16 Ω** → ekran ters renk, üstte `KISA DEVRE!`, altta ohm değeri (dikeyde ortalı) |
 |        | Açılış ekranında `DT71 1.15u1` yazar (orijinalden ayırt etmek için) |
 
 Buzzer donanımı olmadığı için kısa devre uyarısı görseldir.
@@ -46,3 +46,9 @@ Yamaların nasıl üretildiği ve firmware iç yapısı: [`tools/README.md`](too
 [`DT71_Firmware_Istekler_ve_Arastirma.md`](DT71_Firmware_Istekler_ve_Arastirma.md).
 Yeni bir sürüm çıkarırken `tools/build.py` içindeki `VERSION` değerini artırın (`1.15u2` …, en fazla 11 karakter).
 DFU, `0x0801DB20` adresini aşan imajları reddeder; `build.py` bunu kontrol eder.
+
+## Lisans
+
+Bu repodaki özgün çalışma (araçlar, stub, belgeler, yamalar) [MIT](LICENSE) lisanslıdır.
+Miniware'e ait orijinal firmware, kalibrasyon araçları ve kılavuzlar bu lisansa dahil değildir; ayrıntılar
+[`LICENSE`](LICENSE) dosyasındaki *Scope* bölümünde.

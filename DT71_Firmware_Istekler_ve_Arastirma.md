@@ -127,7 +127,7 @@ Eğer cihaz NV'ye son modu kaydedip geri okuyorsa (Hedef 1'de belirtilen test), 
 
 `DT71APP115_VxStart/DT71APP115V.hex` — `0x08015394`: `movs r1,#1` → `movs r1,#0` (bin offset `0x5394`, `01`→`00`).
 
-### Patch 2 — Kısa devre ekranı (Rx içinde) ✅ cihazda test edildi (kabloyla kısa devre)
+### Patch 2 — Kısa devre ekranı (Rx içinde) ✅ cihazda test edildi (kabloyla kısa devre, 1.15u1 ortalı ekran dahil)
 
 `DT71APP115_KisaDevre/DT71APP115K.hex` (Patch 1'i de içerir).
 
