@@ -5,6 +5,8 @@
 Miniware DT71 için **resmi olmayan** bir firmware yamasıdır. Kaynak kodu olmadığından orijinal APP 1.15
 binary'si üzerine küçük yamalar uygulanır. Miniware ile ilgisi yoktur; kullanım riski size aittir.
 
+> ⬇️ **İndir / Download: [son sürüm / latest release](https://github.com/omercanga/DT71_Firmware_guncelleme/releases/latest)**
+>
 > 🇬🇧 **English version: [see below](#english)**
 
 ## Özellikler
@@ -19,7 +21,7 @@ Buzzer donanımı olmadığı için kısa devre uyarısı görseldir.
 
 ## Yükleme (DFU)
 
-Dosya: [`DT71APP115_KisaDevre/DT71APP115K.hex`](DT71APP115_KisaDevre/DT71APP115K.hex)
+Dosya: [Releases](https://github.com/omercanga/DT71_Firmware_guncelleme/releases/latest) sayfasındaki `DT71_APP115_<sürüm>.hex` (repoda: [`DT71APP115_KisaDevre/DT71APP115K.hex`](DT71APP115_KisaDevre/DT71APP115K.hex))
 
 1. Cihazı DFU modunda bilgisayara bağlayın (USB sürücü olarak görünür, içinde `CAL.INI` vardır).
 2. `.hex` dosyasını sürücüye kopyalayın. Sonuç `.RDY` ise başarılı, `.ERR` ise başarısızdır.
@@ -74,7 +76,7 @@ The DT71 has no buzzer, so the short-circuit indicator is visual only.
 
 ### Flashing (DFU)
 
-File: [`DT71APP115_KisaDevre/DT71APP115K.hex`](DT71APP115_KisaDevre/DT71APP115K.hex)
+File: `DT71_APP115_<version>.hex` from [Releases](https://github.com/omercanga/DT71_Firmware_guncelleme/releases/latest) (in the repository: [`DT71APP115_KisaDevre/DT71APP115K.hex`](DT71APP115_KisaDevre/DT71APP115K.hex))
 
 1. Connect the DT71 in DFU mode (it shows up as a USB drive containing `CAL.INI`).
 2. Copy the `.hex` file to the drive. `.RDY` = success, `.ERR` = failure.
