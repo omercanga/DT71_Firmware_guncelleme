@@ -107,3 +107,44 @@ Eğer cihaz NV'ye son modu kaydedip geri okuyorsa (Hedef 1'de belirtilen test), 
 - **Kısa basış**: Seçili mod içinde alt-menü/ölçüm tipi değiştirme
 
 Ölçüm alt-tipleri (Measure modunda kısa basış sırası): `Rx → Dx → Cx → Lx → Fx → Vx → Rx →…`
+
+---
+
+## Güncelleme 2026-12-11: Firmware patch'leri
+
+### Bulunan iç yapı (APP115)
+
+| RAM adresi | Anlamı |
+|-----------|--------|
+| `0x20000128` | Ana mod: 0 Measure, 1 Identify, 2 Signal Gen, 3 Calibration (uzun basış sırası) |
+| `0x2000012A` | Alt mod. Measure'da: 0 Vx, 1 Rx, 2 Dx, 3 Cx, 4 Lx, 5 Fx (kısa basış sırası) |
+
+- Ana döngü `0x0801537C`; açılışta mod=0, alt mod=1 (Rx) atanıyordu. Son mod NV'ye **kaydedilmiyor**.
+- Ekran 96×16 OLED (SSD1306 uyumlu, I2C 0x78). Komut gönderme: `0x08012938(0x78, 0x00, cmd)`.
+- Büyük font 8×16 (`0x08012B5E`), küçük font 6×8 (`0x08012B26`). Fontta `^` karakteri Ω sembolüdür.
+
+### Patch 1 — Açılışta voltaj (Vx) ✅ cihazda test edildi
+
+`DT71APP115_VxStart/DT71APP115V.hex` — `0x08015394`: `movs r1,#1` → `movs r1,#0` (bin offset `0x5394`, `01`→`00`).
+
+### Patch 2 — Kısa devre uyarısı (Rx içinde) ⚠️ cihazda henüz test edilmedi
+
+`DT71APP115_KisaDevre/DT71APP115K.hex` (Patch 1'i de içerir).
+
+Rx modunda direnç **< 20 Ω** olduğunda:
+- ekran **ters renge** döner (OLED `0xA7`), uzaktan bakınca fark edilir (buzzer donanımı yok),
+- etiket `Rx:` yerine `KD!` olur; ölçülen değer ekranda kalır.
+
+Uygulama: `0x080156F6` (`cmp r7,#3; beq`) ve `0x080154EC` (mod değişimi, ekranı normale döndürür) noktalarına
+`bl` ile imaj sonundaki stub'a (`0x0801DAA0`, `tools/stub.s`) dallanılır. Eşik `stub.s` içindeki `thresh` değeridir.
+
+### macOS'ta flash
+
+Miniware DFU, macOS Finder ile kopyalamada yarım dosyayı okuyup `.ERR` veriyor. Çalışan yöntem:
+
+```bash
+rm -f /Volumes/<DFU>/*.ERR /Volumes/<DFU>/._*
+cp -X DT71APP115K.hex /Volumes/<DFU>/DT71K.HEX   # sonuç: .RDY = başarılı
+```
+
+Geri dönüş: orijinal `DT71APP115/DT71APP115.hex` dosyasını aynı şekilde kopyala.
