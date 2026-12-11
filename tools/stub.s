@@ -1,53 +1,72 @@
+@ DT71 APP115 - kısa devre ekranı (Measure > Rx, R < 16 Ω)
+@ Kısa devrede: ekran ters renk (OLED 0xA7), üst satır "KISA DEVRE!", alt satır ohm değeri (6x8 font).
+@ DİKKAT: DFU, 0x0801DB20'den sonrasını içeren imajı reddediyor (.ERR). Stub 0x0801DA98..0x0801DB20 arasına sığmalı.
     .syntax unified
     .cpu cortex-m4
     .fpu fpv4-sp-d16
     .thumb
     .text
-    .equ STUB_BASE, 0x0801DAA0
+    .equ STUB_BASE, 0x0801DA98
 base:
-    .set oled_cmd,   base + (0x08012938 - STUB_BASE)
+    .set oled_cmd,   base + (0x08012938 - STUB_BASE)   @ (0x78, 0x00=komut, byte)
+    .set oled_clear, base + (0x08012AE0 - STUB_BASE)   @ (dolgu) iki sayfayı temizler
+    .set print_sm,   base + (0x08012B26 - STUB_BASE)   @ (x, sayfa, str) 6x8 font
+    .set fmt_val,    base + (0x0801B038 - STUB_BASE)   @ (buf, birim; s0=değer)
     .set num_path,   base + (0x08015710 - STUB_BASE)
+    .set loop_cont,  base + (0x08015742 - STUB_BASE)   @ büyük yazı çizildikten sonrası
 
-@ --- Hook A: replaces "cmp r7,#3; beq 0x8015710" at 0x080156F6 (Measure display) ---
-@ r4 = sub-mode (1 = Rx), r7 = 3 -> numeric value, [sp] = value (float, ohm), label at sp+0xC
+@ --- Hook A: 0x080156F6 "cmp r7,#3; beq 0x8015710" yerine bl ---
+@ r4 = alt mod (1 = Rx), r7 = 3 -> sayısal değer; çağıranın [sp]=değer (float, ohm, >= 0), [sp+4]=birim,
+@ [sp+0xC] = 20 baytlık metin tamponu
     .thumb_func
 hook_measure:
-    push    {r0-r4, lr}              @ 24 bytes: keeps 8-byte alignment
-    movs    r2, #0xA6                @ normal display
+    push    {r4, lr}
     cmp     r7, #3
-    bne     1f
-    cmp     r4, #1                   @ Rx?
-    bne     1f
-    vldr    s0, [sp, #24]            @ R value
-    vldr    s1, thresh
-    vcmp.f32 s0, s1
-    vmrs    APSR_nzcv, fpscr
-    bge     1f
-    movs    r2, #0xA7                @ short -> inverse display
-    movs    r0, #'K'
-    strb    r0, [sp, #(24+0x0C)]
-    movs    r0, #'D'
-    strb    r0, [sp, #(24+0x0D)]
-    movs    r0, #'!'
-    strb    r0, [sp, #(24+0x0E)]
-1:  movs    r1, #0x00
-    movs    r0, #0x78
-    bl      oled_cmd
-    pop     {r0-r4, lr}
+    bne     not_short
+    cmp     r4, #1
+    bne     not_short
+    ldr     r0, [sp, #8]
+    cmp.w   r0, #0x41800000          @ 16.0f (pozitif float'lar tamsayı gibi karşılaştırılır)
+    bhs     not_short
+    movs    r0, #0
+    bl      oled_clear
+    movs    r2, #0xA7                @ ters renk
+    bl      send_cmd
+    adr     r2, txt_short
+    movs    r1, #0
+    movs    r0, #15                  @ (96 - 11*6) / 2
+    bl      print_sm
+    ldr     r1, [sp, #12]            @ birim
+    vldr    s0, [sp, #8]             @ değer
+    add     r0, sp, #(8 + 0x0C)
+    bl      fmt_val
+    add     r2, sp, #(8 + 0x0C)
+    movs    r1, #1
+    movs    r0, #30
+    bl      print_sm
+    pop.w   {r4, lr}
+    b.w     loop_cont                @ orijinal büyük yazıyı atla
+not_short:
+    movs    r2, #0xA6                @ normal renk
+    bl      send_cmd
+    pop.w   {r4, lr}
     cmp     r7, #3
     beq.w   num_path
-    bx      lr                       @ back to 0x080156FA (non-numeric path)
+    bx      lr                       @ 0x080156FA
 
-@ --- Hook B: replaces "mov.w r0,#0x3e8" at 0x080154EC (mode change) ---
+send_cmd:
+    movs    r1, #0
+    movs    r0, #0x78
+    b.w     oled_cmd
+
+@ --- Hook B: 0x080154EC "mov.w r0,#0x3e8" yerine bl (mod değişimi -> normal renk) ---
     .thumb_func
 hook_mode:
     push    {r3, lr}
     movs    r2, #0xA6
-    movs    r1, #0x00
-    movs    r0, #0x78
-    bl      oled_cmd
+    bl      send_cmd
     mov.w   r0, #0x3E8
     pop     {r3, pc}
 
     .align 2
-thresh: .float 20.0
+txt_short: .asciz "KISA DEVRE!"

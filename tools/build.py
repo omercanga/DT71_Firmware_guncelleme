@@ -7,16 +7,23 @@ secs=[struct.unpack_from('<IIIIIIIIII',elf,shoff+i*shentsize) for i in range(shn
 strtab=secs[shstrndx]; name=lambda o: elf[strtab[4]+o:elf.index(b'\0',strtab[4]+o)].decode()
 text=[s for s in secs if name(s[0])=='.text'][0]; stub=elf[text[4]:text[4]+text[5]]
 assert not any(name(s[0]).startswith('.rel') for s in secs), 'relocations present'
-BASE=0x08010000; SB=0x0801DAA0
+BASE=0x08010000; SB=0x0801DA98
+symtab=[x for x in secs if x[1]==2][0]; symstr=secs[symtab[6]]
+def sym(nm):
+    for i in range(0,symtab[5],16):
+        st_name,st_value=struct.unpack_from('<II',elf,symtab[4]+i)
+        if elf[symstr[4]+st_name:elf.index(b'\0',symstr[4]+st_name)].decode()==nm: return st_value&~1
+    raise KeyError(nm)
 B=bytearray(open(f'{P}/DT71APP115/DT71APP115.bin','rb').read()); n0=len(B)
 def bl(src,dst):
     off=dst-(src+4); s=(off>>24)&1; i1=(off>>23)&1; i2=(off>>22)&1
     j1=(~(i1^s))&1; j2=(~(i2^s))&1; imm10=(off>>12)&0x3ff; imm11=(off>>1)&0x7ff
     return struct.pack('<HH',0xF000|(s<<10)|imm10,0xD000|(j1<<13)|(j2<<11)|imm11)
-patches={0x5394:(b'\x01',b'\x00'), 0x56F6:(bytes.fromhex('032f0ad0'),bl(0x080156F6,SB)), 0x54EC:(bytes.fromhex('4ff47a70'),bl(0x080154EC,SB+0x46))}
+patches={0x5394:(b'\x01',b'\x00'), 0x56F6:(bytes.fromhex('032f0ad0'),bl(0x080156F6,SB+sym('hook_measure'))), 0x54EC:(bytes.fromhex('4ff47a70'),bl(0x080154EC,SB+sym('hook_mode')))}
 for o,(old,new) in patches.items():
     assert B[o:o+len(old)]==old,(hex(o),B[o:o+4].hex()); B[o:o+len(new)]=new
-B+=b'\xff'*(SB-BASE-len(B)); B+=stub
+B+=b"\xff"*(SB-BASE-len(B)); B+=stub
+assert BASE+len(B)<=0x0801DB20, f"imaj DFU sınırını aşıyor: {BASE+len(B):#x}"
 open(f'{O}/DT71APP115K.bin','wb').write(B)
 # write hex: 32-byte records (DFU rejects HEX files larger than ~157 KB) with ext linear address records
 lines=[]; addr=BASE; hi=None
