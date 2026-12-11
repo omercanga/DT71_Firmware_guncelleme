@@ -147,4 +147,6 @@ rm -f /Volumes/<DFU>/*.ERR /Volumes/<DFU>/._*
 cp -X DT71APP115K.hex /Volumes/<DFU>/DT71K.HEX   # sonuç: .RDY = başarılı
 ```
 
+**HEX boyut sınırı:** DFU, ~157 KB'den büyük HEX dosyasını içeriğe bakmadan `.ERR` ile reddediyor (157.441 bayt kabul, 157.723 bayt ret). İmaj büyürse HEX'i 32 baytlık kayıtlarla yaz (`tools/build.py` böyle yapıyor; 135 KB).
+
 Geri dönüş: orijinal `DT71APP115/DT71APP115.hex` dosyasını aynı şekilde kopyala.

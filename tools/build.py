@@ -18,12 +18,12 @@ for o,(old,new) in patches.items():
     assert B[o:o+len(old)]==old,(hex(o),B[o:o+4].hex()); B[o:o+len(new)]=new
 B+=b'\xff'*(SB-BASE-len(B)); B+=stub
 open(f'{O}/DT71APP115K.bin','wb').write(B)
-# write hex: 16-byte records with ext linear address records
+# write hex: 32-byte records (DFU rejects HEX files larger than ~157 KB) with ext linear address records
 lines=[]; addr=BASE; hi=None
-for i in range(0,len(B),16):
+for i in range(0,len(B),32):
     a=BASE+i
     if a>>16!=hi: hi=a>>16; lines.append(h.rec(4,0,struct.pack('>H',hi)))
-    lines.append(h.rec(0,a&0xffff,bytes(B[i:i+16])))
+    lines.append(h.rec(0,a&0xffff,bytes(B[i:i+32])))
 lines.append(h.rec(5,0,struct.pack('>I',0x0801D6A9))); lines.append(':00000001FF')
 open(f'{O}/DT71APP115K.hex','w',newline='\r\n').write('\n'.join(lines)+'\n')
 m=h.parse(f'{O}/DT71APP115K.hex'); assert all(m[BASE+i]==B[i] for i in range(len(B)))
