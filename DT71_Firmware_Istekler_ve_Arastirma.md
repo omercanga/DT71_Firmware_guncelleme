@@ -107,3 +107,62 @@ Eğer cihaz NV'ye son modu kaydedip geri okuyorsa (Hedef 1'de belirtilen test), 
 - **Kısa basış**: Seçili mod içinde alt-menü/ölçüm tipi değiştirme
 
 Ölçüm alt-tipleri (Measure modunda kısa basış sırası): `Rx → Dx → Cx → Lx → Fx → Vx → Rx →…`
+
+---
+
+## Güncelleme 2026-12-11: Firmware patch'leri
+
+### Bulunan iç yapı (APP115)
+
+| RAM adresi | Anlamı |
+|-----------|--------|
+| `0x20000128` | Ana mod: 0 Measure, 1 Identify, 2 Signal Gen, 3 Calibration (uzun basış sırası) |
+| `0x2000012A` | Alt mod. Measure'da: 0 Vx, 1 Rx, 2 Dx, 3 Cx, 4 Lx, 5 Fx (kısa basış sırası) |
+
+- Ana döngü `0x0801537C`; açılışta mod=0, alt mod=1 (Rx) atanıyordu. Son mod NV'ye **kaydedilmiyor**.
+- Ekran 96×16 OLED (SSD1306 uyumlu, I2C 0x78). Komut gönderme: `0x08012938(0x78, 0x00, cmd)`.
+- Büyük font 8×16 (`0x08012B5E`), küçük font 6×8 (`0x08012B26`). Fontta `^` karakteri Ω sembolüdür.
+
+### Patch 1 — Açılışta voltaj (Vx) ✅ cihazda test edildi
+
+`DT71APP115_VxStart/DT71APP115V.hex` — `0x08015394`: `movs r1,#1` → `movs r1,#0` (bin offset `0x5394`, `01`→`00`).
+
+### Patch 2 — Kısa devre ekranı (Rx içinde) ✅ cihazda test edildi (kabloyla kısa devre, 1.15u1 ortalı ekran dahil)
+
+`DT71APP115_KisaDevre/DT71APP115K.hex` (Patch 1'i de içerir).
+
+Measure > Rx modunda direnç **< 16 Ω** olduğunda:
+- ekran **ters renge** döner (OLED `0xA7`); buzzer donanımı olmadığı için görsel uyarı,
+- üst satırda `KISA DEVRE!`, alt satırda ölçülen ohm değeri (6×8 font) görünür,
+- görüntü OLED başlangıç satırı komutuyla (`0x7F`, normale dönüşte `0x40`) 1 piksel aşağı kaydırılır; küçük font
+  her sayfanın üst 7 pikselini kullandığı için aksi halde yukarı kaymış görünüyordu.
+Uçlar ayrılınca normal Rx ekranı, mod değişince normal renk geri gelir.
+
+Uygulama: `0x080156F6` (`cmp r7,#3; beq`) ve `0x080154EC` (mod değişimi) noktalarına `bl` ile imaj sonundaki
+stub'a (`0x0801DA98`, 132 bayt, `tools/stub.s`) dallanılır. Eşik `cmp.w r0,#0x41800000` (16.0f) ile kontrol edilir;
+tek komuta sığan diğer değerler 32.0f (`0x42000000`) ve 64.0f (`0x42800000`).
+
+**Not:** Cımbız uçlarını doğrudan birbirine değdirince cihaz `- - -` (açık devre) gösteriyor; uçların iletken
+yüzeyleri bu şekilde buluşmuyor. Bu donanımsal/mekanik; kabloyla veya devre üzerinde kısa devre doğru algılanıyor.
+
+### Sürüm etiketi
+
+Açılış ekranı metni `0x0801D198` (12 bayt, büyük font, x=8 → en fazla 11 karakter). Orijinal `DT71 V1.15`,
+yamalı sürüm `DT71 1.15u1`. `tools/build.py` içindeki `VERSION` ile değiştirilir.
+
+### macOS'ta flash
+
+Miniware DFU, macOS Finder ile kopyalamada yarım dosyayı okuyup `.ERR` veriyor. Çalışan yöntem:
+
+```bash
+rm -f /Volumes/<DFU>/*.ERR /Volumes/<DFU>/._*
+cp -X DT71APP115K.hex /Volumes/<DFU>/DT71K.HEX   # sonuç: .RDY = başarılı
+```
+
+**DFU kuralları (deneyle bulundu):**
+- **İmaj sınırı:** imaj `0x0801DB20`'yi aşarsa `.ERR` (0x0801DB20 kabul, 0x0801DB40 ret; içerikten bağımsız). `tools/build.py` bunu assert ile kontrol eder.
+- HEX dosyası 32 baytlık kayıtlarla yazılıyor (16 baytlıkta ~157 KB üstü dosyalar reddedildi).
+- **Oturum başına tek dosya:** bir DFU oturumunda yalnızca ilk `.RDY` alan dosya gerçekten yazılıyor gibi; sonraki `.RDY`'ler flash'a yansımadı. Her firmware için cihazı çıkar, DFU'ya yeniden gir.
+- İlk kopyalama sıklıkla `.ERR` veriyor; `.ERR` ve `._*` dosyasını silip aynı dosyayı tekrar kopyalamak `.RDY` ile sonuçlanıyor.
+
+Geri dönüş: orijinal `DT71APP115/DT71APP115.hex` dosyasını aynı şekilde kopyala.
