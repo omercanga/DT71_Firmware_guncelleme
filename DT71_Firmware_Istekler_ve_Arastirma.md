@@ -133,15 +133,22 @@ Eğer cihaz NV'ye son modu kaydedip geri okuyorsa (Hedef 1'de belirtilen test), 
 
 Measure > Rx modunda direnç **< 16 Ω** olduğunda:
 - ekran **ters renge** döner (OLED `0xA7`); buzzer donanımı olmadığı için görsel uyarı,
-- üst satırda `KISA DEVRE!`, alt satırda ölçülen ohm değeri (6×8 font) görünür.
+- üst satırda `KISA DEVRE!`, alt satırda ölçülen ohm değeri (6×8 font) görünür,
+- görüntü OLED başlangıç satırı komutuyla (`0x7F`, normale dönüşte `0x40`) 1 piksel aşağı kaydırılır; küçük font
+  her sayfanın üst 7 pikselini kullandığı için aksi halde yukarı kaymış görünüyordu.
 Uçlar ayrılınca normal Rx ekranı, mod değişince normal renk geri gelir.
 
 Uygulama: `0x080156F6` (`cmp r7,#3; beq`) ve `0x080154EC` (mod değişimi) noktalarına `bl` ile imaj sonundaki
-stub'a (`0x0801DA98`, 124 bayt, `tools/stub.s`) dallanılır. Eşik `cmp.w r0,#0x41800000` (16.0f) ile kontrol edilir;
+stub'a (`0x0801DA98`, 132 bayt, `tools/stub.s`) dallanılır. Eşik `cmp.w r0,#0x41800000` (16.0f) ile kontrol edilir;
 tek komuta sığan diğer değerler 32.0f (`0x42000000`) ve 64.0f (`0x42800000`).
 
 **Not:** Cımbız uçlarını doğrudan birbirine değdirince cihaz `- - -` (açık devre) gösteriyor; uçların iletken
 yüzeyleri bu şekilde buluşmuyor. Bu donanımsal/mekanik; kabloyla veya devre üzerinde kısa devre doğru algılanıyor.
+
+### Sürüm etiketi
+
+Açılış ekranı metni `0x0801D198` (12 bayt, büyük font, x=8 → en fazla 11 karakter). Orijinal `DT71 V1.15`,
+yamalı sürüm `DT71 1.15u1`. `tools/build.py` içindeki `VERSION` ile değiştirilir.
 
 ### macOS'ta flash
 

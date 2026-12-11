@@ -19,7 +19,8 @@ def bl(src,dst):
     off=dst-(src+4); s=(off>>24)&1; i1=(off>>23)&1; i2=(off>>22)&1
     j1=(~(i1^s))&1; j2=(~(i2^s))&1; imm10=(off>>12)&0x3ff; imm11=(off>>1)&0x7ff
     return struct.pack('<HH',0xF000|(s<<10)|imm10,0xD000|(j1<<13)|(j2<<11)|imm11)
-patches={0x5394:(b'\x01',b'\x00'), 0x56F6:(bytes.fromhex('032f0ad0'),bl(0x080156F6,SB+sym('hook_measure'))), 0x54EC:(bytes.fromhex('4ff47a70'),bl(0x080154EC,SB+sym('hook_mode')))}
+VERSION=b'DT71 1.15u1\0'   # açılış ekranı (büyük font, x=8, en fazla 11 karakter)
+patches={0xD198:(b'DT71 V1.15\0\0',VERSION), 0x5394:(b'\x01',b'\x00'), 0x56F6:(bytes.fromhex('032f0ad0'),bl(0x080156F6,SB+sym('hook_measure'))), 0x54EC:(bytes.fromhex('4ff47a70'),bl(0x080154EC,SB+sym('hook_mode')))}
 for o,(old,new) in patches.items():
     assert B[o:o+len(old)]==old,(hex(o),B[o:o+4].hex()); B[o:o+len(new)]=new
 B+=b"\xff"*(SB-BASE-len(B)); B+=stub

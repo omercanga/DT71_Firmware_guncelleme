@@ -1,5 +1,6 @@
 @ DT71 APP115 - kısa devre ekranı (Measure > Rx, R < 16 Ω)
-@ Kısa devrede: ekran ters renk (OLED 0xA7), üst satır "KISA DEVRE!", alt satır ohm değeri (6x8 font).
+@ Kısa devrede: ekran ters renk (OLED 0xA7), üst satır "KISA DEVRE!", alt satır ohm değeri (6x8 font),
+@ görüntü 1 piksel aşağı kaydırılır (OLED başlangıç satırı 0x7F) ki iki satır 16 piksele ortalansın.
 @ DİKKAT: DFU, 0x0801DB20'den sonrasını içeren imajı reddediyor (.ERR). Stub 0x0801DA98..0x0801DB20 arasına sığmalı.
     .syntax unified
     .cpu cortex-m4
@@ -32,6 +33,8 @@ hook_measure:
     bl      oled_clear
     movs    r2, #0xA7                @ ters renk
     bl      send_cmd
+    movs    r2, #0x7F                @ başlangıç satırı 63 -> 1 piksel aşağı
+    bl      send_cmd
     adr     r2, txt_short
     movs    r1, #0
     movs    r0, #15                  @ (96 - 11*6) / 2
@@ -47,8 +50,7 @@ hook_measure:
     pop.w   {r4, lr}
     b.w     loop_cont                @ orijinal büyük yazıyı atla
 not_short:
-    movs    r2, #0xA6                @ normal renk
-    bl      send_cmd
+    bl      set_normal
     pop.w   {r4, lr}
     cmp     r7, #3
     beq.w   num_path
@@ -59,11 +61,15 @@ send_cmd:
     movs    r0, #0x78
     b.w     oled_cmd
 
-@ --- Hook B: 0x080154EC "mov.w r0,#0x3e8" yerine bl (mod değişimi -> normal renk) ---
+@ --- Hook B: 0x080154EC "mov.w r0,#0x3e8" yerine bl (mod değişimi) ---
+@ Aynı zamanda not_short'tan çağrılır: normal renk + başlangıç satırı 0. r0=1000 dönmesi Hook B için.
     .thumb_func
 hook_mode:
+set_normal:
     push    {r3, lr}
-    movs    r2, #0xA6
+    movs    r2, #0xA6                @ normal renk
+    bl      send_cmd
+    movs    r2, #0x40                @ başlangıç satırı 0
     bl      send_cmd
     mov.w   r0, #0x3E8
     pop     {r3, pc}
