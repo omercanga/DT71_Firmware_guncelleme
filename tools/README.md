@@ -1,4 +1,6 @@
-# Patch araçları
+# Patch araçları / Patch tools
+
+*English: requirements are Python 3, `pip install capstone` (disassembly only) and Apple clang / LLVM (Thumb-2 assembler). Build with the commands below; `build.py` applies all patches to the stock APP 1.15 image, verifies the original bytes and the DFU size limit, and writes the `.hex`/`.bin`.*
 
 Gereksinim: Python 3, `pip install capstone` (yalnızca disassembly için), Apple clang / LLVM (Thumb-2 assembler).
 

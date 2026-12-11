@@ -1,10 +1,11 @@
-# DT71 Mini Digital Tweezers — gayriresmi firmware (1.15u1)
+# DT71 Mini Digital Tweezers — gayriresmi firmware / unofficial firmware (1.15u1)
+
+## Türkçe
 
 Miniware DT71 için **resmi olmayan** bir firmware yamasıdır. Kaynak kodu olmadığından orijinal APP 1.15
 binary'si üzerine küçük yamalar uygulanır. Miniware ile ilgisi yoktur; kullanım riski size aittir.
 
-> **Unofficial** patch for the Miniware DT71 tweezers (based on stock APP 1.15). Startup in voltage mode and a
-> full-screen short-circuit indicator in resistance mode. Not affiliated with Miniware. Use at your own risk.
+> 🇬🇧 **English version: [see below](#english)**
 
 ## Özellikler
 
@@ -52,3 +53,59 @@ DFU, `0x0801DB20` adresini aşan imajları reddeder; `build.py` bunu kontrol ede
 Bu repodaki özgün çalışma (araçlar, stub, belgeler, yamalar) [MIT](LICENSE) lisanslıdır.
 Miniware'e ait orijinal firmware, kalibrasyon araçları ve kılavuzlar bu lisansa dahil değildir; ayrıntılar
 [`LICENSE`](LICENSE) dosyasındaki *Scope* bölümünde.
+
+---
+
+## English
+
+An **unofficial** firmware patch for the Miniware DT71 Mini Digital Tweezers. No source code is available, so
+small patches are applied directly to the stock APP 1.15 binary. Not affiliated with Miniware. **Use at your own
+risk.**
+
+### Features
+
+| Version | Change |
+|---------|--------|
+| **1.15u1** ✅ tested | Starts in **Vx (voltage)** mode at power-on (stock: Rx) |
+|        | In Rx mode, **R < 16 Ω** → inverted display, `KISA DEVRE!` ("short circuit") on the top line, the resistance value below (vertically centered) |
+|        | Boot screen shows `DT71 1.15u1` so you can tell it apart from the stock firmware |
+
+The DT71 has no buzzer, so the short-circuit indicator is visual only.
+
+### Flashing (DFU)
+
+File: [`DT71APP115_KisaDevre/DT71APP115K.hex`](DT71APP115_KisaDevre/DT71APP115K.hex)
+
+1. Connect the DT71 in DFU mode (it shows up as a USB drive containing `CAL.INI`).
+2. Copy the `.hex` file to the drive. `.RDY` = success, `.ERR` = failure.
+3. On `.ERR`, delete the `.ERR` file and **copy the same file again** (the first attempt often fails).
+4. **Flash only one file per DFU session.** To flash another file, unplug and enter DFU mode again;
+   later files in the same session may report `.RDY` without actually being written.
+
+On macOS use Terminal instead of Finder:
+
+```bash
+cp -X DT71APP115K.hex /Volumes/<DFU_DRIVE>/DT71U1.HEX
+```
+
+**Revert:** flash the stock [`DT71APP115/DT71APP115.hex`](DT71APP115/DT71APP115.hex) the same way.
+`CAL.INI` (calibration) is not affected, but back it up first anyway.
+
+### Known behaviour
+
+- When the tweezer tips are closed (even with a wire clamped between them) the device shows `- - -`. This is the
+  same on the stock firmware and comes from the hardware / measurement circuit; the short-circuit screen works when
+  the open tips are bridged (wire, in-circuit measurement).
+
+### Development
+
+How the patches are built and notes on the firmware internals: [`tools/README.md`](tools/README.md),
+[`DT71_Firmware_Istekler_ve_Arastirma.md`](DT71_Firmware_Istekler_ve_Arastirma.md) (Turkish).
+For a new release bump `VERSION` in `tools/build.py` (`1.15u2` …, max. 11 characters).
+The DFU rejects images extending past `0x0801DB20`; `build.py` checks this.
+
+### License
+
+The original work in this repository (tools, stub, documentation, patches) is [MIT](LICENSE) licensed.
+Miniware's original firmware, calibration tools and manuals are not covered; see the *Scope* section in
+[`LICENSE`](LICENSE).
